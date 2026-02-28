@@ -2,6 +2,7 @@ package com.simple.systems.todo_service.controller;
 
 import com.simple.systems.todo_service.dto.CreateTodoRequest;
 import com.simple.systems.todo_service.dto.TodoDto;
+import com.simple.systems.todo_service.dto.UpdateTodoDescriptionRequest;
 import com.simple.systems.todo_service.service.TodoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,12 @@ public class TodoController {
     @ResponseStatus(HttpStatus.CREATED)
     public TodoDto create(@Valid @RequestBody CreateTodoRequest request) {
         return todoService.createTodo(request);
+    }
+
+    @PatchMapping("/{id}/description")
+    public TodoDto updateDescription(@PathVariable Long id,
+                                     @Valid @RequestBody UpdateTodoDescriptionRequest request) {
+        return todoService.updateDescription(id, request);
     }
 
     @GetMapping

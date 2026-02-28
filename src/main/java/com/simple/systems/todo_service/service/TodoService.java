@@ -2,6 +2,7 @@ package com.simple.systems.todo_service.service;
 
 import com.simple.systems.todo_service.dto.CreateTodoRequest;
 import com.simple.systems.todo_service.dto.TodoDto;
+import com.simple.systems.todo_service.dto.UpdateTodoDescriptionRequest;
 import com.simple.systems.todo_service.entity.TodoEntity;
 import com.simple.systems.todo_service.entity.enums.TodoStatusEnum;
 import com.simple.systems.todo_service.exception.TodoNotFoundException;
@@ -39,6 +40,18 @@ public class TodoService {
         entity.setDueAt(request.dueAt());
         entity.setCompletedAt(null);
         entity.setStatus(resolveStatusForNotDone(now, request.dueAt()));
+
+        TodoEntity saved = todoRepository.save(entity);
+        return TodoMapper.toDto(saved);
+    }
+
+    @Transactional(
+            propagation = Propagation.REQUIRED,
+            isolation = Isolation.READ_COMMITTED
+    )
+    public TodoDto updateDescription(Long id, UpdateTodoDescriptionRequest request) {
+        TodoEntity entity = findTodo(id);
+        entity.setDescription(request.description());
 
         TodoEntity saved = todoRepository.save(entity);
         return TodoMapper.toDto(saved);
