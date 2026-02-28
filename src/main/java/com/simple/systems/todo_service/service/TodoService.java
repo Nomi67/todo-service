@@ -9,6 +9,9 @@ import com.simple.systems.todo_service.mapper.TodoMapper;
 import com.simple.systems.todo_service.repo.TodoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -41,6 +44,19 @@ public class TodoService {
         return TodoMapper.toDto(saved);
     }
 
+    @Transactional(readOnly = true)
+    public Page<TodoDto> getTodos(Boolean pending, Pageable pageable) {
+        Specification<TodoEntity> spec = (root, query, cb) -> cb.conjunction();
+
+        if (Boolean.TRUE.equals(pending)) {
+            spec = spec.and((root, query, cb) -> cb.notEqual(root.get("status"), TodoStatusEnum.DONE));
+        }
+
+        return todoRepository.findAll(spec, pageable)
+                .map(TodoMapper::toDto);
+    }
+
+    @Transactional(readOnly = true)
     public TodoDto getTodo(Long id) {
         TodoEntity entity = findTodo(id);
         return TodoMapper.toDto(entity);

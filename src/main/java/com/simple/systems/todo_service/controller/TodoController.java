@@ -5,6 +5,9 @@ import com.simple.systems.todo_service.dto.TodoDto;
 import com.simple.systems.todo_service.service.TodoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +22,12 @@ public class TodoController {
     @ResponseStatus(HttpStatus.CREATED)
     public TodoDto create(@Valid @RequestBody CreateTodoRequest request) {
         return todoService.createTodo(request);
+    }
+
+    @GetMapping
+    public Page<TodoDto> getTodos(@RequestParam(name = "pending", required = false) Boolean pending,
+                                  @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
+        return todoService.getTodos(pending, pageable);
     }
 
     @GetMapping("/{id}")
