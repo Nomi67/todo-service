@@ -4,6 +4,7 @@ import com.simple.systems.todo_service.dto.CreateTodoRequest;
 import com.simple.systems.todo_service.dto.TodoDto;
 import com.simple.systems.todo_service.entity.TodoEntity;
 import com.simple.systems.todo_service.entity.enums.TodoStatusEnum;
+import com.simple.systems.todo_service.exception.TodoNotFoundException;
 import com.simple.systems.todo_service.mapper.TodoMapper;
 import com.simple.systems.todo_service.repo.TodoRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,16 @@ public class TodoService {
 
         TodoEntity saved = todoRepository.save(entity);
         return TodoMapper.toDto(saved);
+    }
+
+    public TodoDto getTodo(Long id) {
+        TodoEntity entity = findTodo(id);
+        return TodoMapper.toDto(entity);
+    }
+
+    private TodoEntity findTodo(Long id) {
+        return todoRepository.findById(id)
+                .orElseThrow(() -> new TodoNotFoundException("Todo item with id %d not found".formatted(id)));
     }
 
     private TodoStatusEnum resolveStatusForNotDone(LocalDateTime now, LocalDateTime dueAt) {

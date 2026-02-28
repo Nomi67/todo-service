@@ -21,4 +21,8 @@ public class TodoController {
         return todoService.createTodo(request);
     }
 
+    @GetMapping("/{id}")
+    public TodoDto getTodo(@PathVariable Long id) {
+        return todoService.getTodo(id);
+    }
 }
