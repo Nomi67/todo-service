@@ -5,6 +5,7 @@ import com.simple.systems.todo_service.dto.TodoDto;
 import com.simple.systems.todo_service.dto.UpdateTodoDescriptionRequest;
 import com.simple.systems.todo_service.entity.TodoEntity;
 import com.simple.systems.todo_service.entity.enums.TodoStatusEnum;
+import com.simple.systems.todo_service.exception.InvalidStatusTransitionException;
 import com.simple.systems.todo_service.exception.TodoNotFoundException;
 import com.simple.systems.todo_service.mapper.TodoMapper;
 import com.simple.systems.todo_service.repo.TodoRepository;
@@ -57,6 +58,19 @@ public class TodoService {
         return TodoMapper.toDto(saved);
     }
 
+    @Transactional(
+            propagation = Propagation.REQUIRED,
+            isolation = Isolation.READ_COMMITTED
+    )
+    public TodoDto updateStatus(Long id, TodoStatusEnum status) {
+        return switch (status) {
+            case DONE -> changeStatus(id, status, LocalDateTime.now());
+            case NOT_DONE -> changeStatus(id, status, null);
+            case PAST_DUE ->
+                    throw new InvalidStatusTransitionException("Status PAST_DUE is managed by the system and cannot be set manually.");
+        };
+    }
+
     @Transactional(readOnly = true)
     public Page<TodoDto> getTodos(Boolean pending, Pageable pageable) {
         Specification<TodoEntity> spec = (root, query, cb) -> cb.conjunction();
@@ -78,6 +92,19 @@ public class TodoService {
     private TodoEntity findTodo(Long id) {
         return todoRepository.findById(id)
                 .orElseThrow(() -> new TodoNotFoundException("Todo item with id %d not found".formatted(id)));
+    }
+
+    private TodoDto changeStatus(Long id, TodoStatusEnum status, LocalDateTime completedAt) {
+        TodoEntity entity = findTodo(id);
+        if (entity.getStatus() == status) {
+            throw new InvalidStatusTransitionException("Todo is already in status %s.".formatted(status));
+        }
+
+        entity.setStatus(status);
+        entity.setCompletedAt(completedAt);
+
+        TodoEntity saved = todoRepository.save(entity);
+        return TodoMapper.toDto(saved);
     }
 
     private TodoStatusEnum resolveStatusForNotDone(LocalDateTime now, LocalDateTime dueAt) {
